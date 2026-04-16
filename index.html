@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NexoPDV · PDV Inteligente</title>
+  <!-- Fontes & Ícones -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 30%, #1a2f4e, #0f172a);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      color: #eef2ff;
+      margin: 0;
+    }
+
+    /* Container principal – efeito vidro */
+    .app-container {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(18, 28, 46, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 36px;
+      padding: 20px 16px;
+      box-shadow: 0 25px 40px -10px rgba(0,0,0,0.6), 0 0 0 1px rgba(71, 148, 255, 0.15);
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: all 0.2s ease;
+    }
+
+    /* === TIPOGRAFIA & UTILITÁRIOS === */
+    h2, h3 {
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .title-gradient {
+      background: linear-gradient(135deg, #bdd3ff, #6ea8fe);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+    }
+
+    /* === CARDS PADRONIZADOS === */
+    .card {
+      background: rgba(12, 22, 38, 0.7);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 24px;
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: 0 8px 12px -4px rgba(0,0,0,0.3);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .card:last-child {
+      margin-bottom: 0;
+    }
+
+    /* === INPUTS PADRONIZADOS === */
+    .input-field {
+      width: 100%;
+      padding: 14px 16px;
+      margin: 8px 0 4px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1.5px solid #2a3a55;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 500;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+    }
+
+    .input-field:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.3);
+      background: #0f1a2b;
+    }
+
+    .input-field::placeholder {
+      color: #9ab3d0;
+      font-weight: 400;
+    }
+
+    /* === BOTÕES – ESTILO ÚNICO COM VARIAÇÕES === */
+    .btn {
+      width: 100%;
+      padding: 15px 12px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1rem;
+      background: #1e2b3c;
+      color: #e0edff;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .btn i { font-size: 1.1rem; }
+
+    .btn-primary {
+      background: linear-gradient(145deg, #2563eb, #1e40af);
+      color: white;
+      box-shadow: 0 8px 16px -6px #1e3a8a80;
+      border: 1px solid #60a5fa;
+    }
+
+    .btn-secondary {
+      background: #2a3c56;
+      color: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    .btn-success {
+      background: #065f46;
+      color: #d1fae5;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-group .btn {
+      margin-top: 0;
+    }
+
+    /* === LISTA DE ITENS (CARRINHO) === */
+    .item-list {
+      max-height: 210px;
+      overflow-y: auto;
+      margin: 12px 0;
+      padding-right: 4px;
+    }
+
+    .cart-item {
+      background: #0e1a26;
+      padding: 10px 14px;
+      border-radius: 18px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 5px solid #3b82f6;
+      font-weight: 500;
+    }
+
+    .cart-item span {
+      color: #bdd3ff;
+    }
+
+    .cart-item .remove-btn {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 30px;
+      transition: 0.15s;
+    }
+
+    .cart-item .remove-btn:hover {
+      background: #3f1e1e;
+    }
+
+    .total-display {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: right;
+      margin: 12px 0 8px;
+      color: #a7f3d0;
+    }
+
+    /* === NAVEGAÇÃO (TABS) === */
+    .nav-tabs {
+      display: flex;
+      justify-content: space-around;
+      background: #0f1e2ecc;
+      backdrop-filter: blur(8px);
+      padding: 8px 6px;
+      border-radius: 60px;
+      margin-bottom: 18px;
+      border: 1px solid #2e4a6b;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #b0c9e8;
+      font-weight: 600;
+      padding: 12px 4px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      transition: 0.15s;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 4px 10px #1e3a8a;
+    }
+
+    /* === LOGIN / CADASTRO (TELA INICIAL) === */
+    .login-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title {
+      font-size: 2.8rem;
+      font-weight: 700;
+      background: linear-gradient(to right, #e0f2fe, #a5f3fc, #93c5fd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      color: #b9d0f0;
+      font-weight: 400;
+      letter-spacing: 1px;
+    }
+
+    /* === FEEDBACK / TOAST === */
+    .toast-msg {
+      background: #1e293b;
+      padding: 12px 18px;
+      border-radius: 50px;
+      color: #bbf7d0;
+      font-weight: 500;
+      margin-bottom: 16px;
+      border-left: 6px solid #10b981;
+      animation: fadeSlide 0.3s;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(-6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Canvas */
+    canvas {
+      background: #0b1622e0;
+      border-radius: 20px;
+      padding: 10px;
+      margin-top: 10px;
+      width: 100% !important;
+      height: auto !important;
+      max-height: 220px;
+    }
+
+    /* Ajustes mobile */
+    .row-flex {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row-flex .input-field {
+      margin-top: 0;
+    }
+
+    .file-input-wrapper {
+      margin-top: 10px;
+    }
+    .file-input-wrapper input {
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <!-- ========== TELA INICIAL: LOGIN / CADASTRO ========= -->
+  <div id="authScreen">
+    <div class="login-header">
+      <div class="app-title">NexoPDV</div>
+      <div class="subtitle">Sistema Inteligente de Vendas</div>
+    </div>
+    <div class="card" style="padding: 24px 20px;">
+      <h3 style="margin-bottom: 12px; display: flex; gap: 8px;"><i class="fas fa-sign-in-alt"></i> Acesse sua conta</h3>
+      <div id="authFeedback" class="toast-msg hidden"></div>
+      <input type="email" id="email" class="input-field" placeholder="seu@email.com" value="">
+      <input type="password" id="senha" class="input-field" placeholder="Senha" value="">
+      <button class="btn btn-primary" id="btnLogin"><i class="fas fa-arrow-right-to-bracket"></i> Entrar</button>
+      <button class="btn btn-secondary" id="btnRegistrar"><i class="fas fa-user-plus"></i> Criar nova conta</button>
+      <p style="font-size:0.8rem; margin-top:16px; opacity:0.7; text-align:center;">Demo: use qualquer email/senha (Firebase)</p>
+    </div>
+  </div>
+
+  <!-- ========== SISTEMA PRINCIPAL (APÓS LOGIN) ========= -->
+  <div id="appScreen" class="hidden">
+    <!-- Cabeçalho / perfil rápido -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <h2 style="font-weight: 700;"><span class="title-gradient">NexoPDV</span></h2>
+      <button class="btn" style="width: auto; padding: 10px 16px; margin:0;" id="btnLogout"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+
+    <!-- Navegação por abas -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="venda"><i class="fas fa-cart-shopping"></i> Venda</button>
+      <button class="tab-btn" data-tab="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</button>
+      <button class="tab-btn" data-tab="perfil"><i class="fas fa-store"></i> Perfil</button>
+      <button class="tab-btn" data-tab="relatorios"><i class="fas fa-file-export"></i> Dados</button>
+    </div>
+
+    <!-- Painel VENDA -->
+    <div id="tabVenda" class="tab-content">
+      <div class="card">
+        <h3><i class="fas fa-basket-shopping" style="margin-right: 8px;"></i>Nova venda</h3>
+        <div class="row-flex">
+          <input type="text" id="produto" class="input-field" placeholder="Produto" style="flex:2;">
+          <input type="number" id="preco" class="input-field" placeholder="R$" step="0.01" min="0" style="flex:1;">
+        </div>
+        <div class="row-flex">
+          <input type="number" id="qtd" class="input-field" value="1" min="1" style="flex:1;">
+          <button class="btn btn-primary" id="btnAddItem" style="flex:1; margin-top:8px;"><i class="fas fa-plus-circle"></i> Adicionar</button>
+        </div>
+        <div class="item-list" id="listaItens"></div>
+        <div class="total-display" id="totalDisplay">Total: R$ 0,00</div>
+        <input type="number" id="pago" class="input-field" placeholder="Valor pago (R$)" step="0.01">
+        <button class="btn btn-success" id="btnFinalizar"><i class="fas fa-check-double"></i> Finalizar venda</button>
+        <button class="btn btn-secondary" id="btnLimparCarrinho"><i class="fas fa-trash-can"></i> Limpar carrinho</button>
+      </div>
+    </div>
+
+    <!-- Painel DASHBOARD -->
+    <div id="tabDashboard" class="tab-content hidden">
+      <div class="card">
+        <h3><i class="fas fa-chart-bar"></i> Vendas recentes</h3>
+        <div style="min-height: 220px;">
+          <canvas id="graficoVendas"></canvas>
+        </div>
+        <p style="margin-top:12px; opacity:0.8;"><i class="fas fa-rotate"></i> Atualizado automaticamente</p>
+        <button class="btn btn-secondary" id="btnRefreshDashboard"><i class="fas fa-sync"></i> Atualizar gráfico</button>
+      </div>
+    </div>
+
+    <!-- Painel PERFIL (CLIENTE/EMPRESA) -->
+    <div id="tabPerfil" class="tab-content hidden">
+      <div class="card">
+        <h3><i class="fas fa-building"></i> Dados da empresa</h3>
+        <input type="text" id="perfilNome" class="input-field" placeholder="Nome / Razão Social">
+        <input type="text" id="perfilCpfCnpj" class="input-field" placeholder="CPF ou CNPJ">
+        <input type="tel" id="perfilTelefone" class="input-field" placeholder="Telefone (opcional)">
+        <button class="btn btn-primary" id="btnSalvarPerfil"><i class="fas fa-save"></i> Salvar informações</button>
+        <div id="perfilFeedback" style="margin-top: 12px;"></div>
+      </div>
+    </div>
+
+    <!-- Painel RELATÓRIOS (Exportar/Importar) -->
+    <div id="tabRelatorios" class="tab-content hidden">
+      <div class="card">
+        <h3><i class="fas fa-database"></i> Backup & Exportação</h3>
+        <button class="btn btn-secondary" id="btnExportar"><i class="fas fa-download"></i> Exportar vendas (JSON)</button>
+        <div class="file-input-wrapper" style="margin: 16px 0;">
+          <label style="display:block; margin-bottom:6px;"><i class="fas fa-upload"></i> Importar backup:</label>
+          <input type="file" id="fileImport" accept=".json,application/json" class="input-field" style="padding:10px;">
+        </div>
+        <button class="btn btn-secondary" id="btnImportarTrigger"><i class="fas fa-file-import"></i> Carregar arquivo</button>
+        <p style="font-size:0.8rem; margin-top:14px; opacity:0.7;">Os dados importados serão adicionados às suas vendas.</p>
+      </div>
+    </div>
+    <div id="globalFeedback" style="margin-top: 8px;"></div>
+  </div>
+</div>
+
+<script type="module">
+  // ---------- CONFIGURAÇÃO FIREBASE (substitua pelas suas credenciais) ----------
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import { getFirestore, collection, addDoc, query, where, getDocs, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDummyKeyForDemoReplaceWithYours",
+    authDomain: "seudominio.firebaseapp.com",
+    projectId: "seu-project-id",
+    storageBucket: "seu-bucket.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abc123"
+  };
+  // IMPORTANTE: troque as credenciais pelas suas para funcionar.
+  
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // ---------- VARIÁVEIS GLOBAIS ----------
+  let currentUser = null;
+  let carrinho = [];
+  let totalCarrinho = 0;
+  let chartInstance = null;
+
+  // Elementos DOM
+  const authScreen = document.getElementById('authScreen');
+  const appScreen = document.getElementById('appScreen');
+  const emailInput = document.getElementById('email');
+  const senhaInput = document.getElementById('senha');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnRegistrar = document.getElementById('btnRegistrar');
+  const btnLogout = document.getElementById('btnLogout');
+  const authFeedback = document.getElementById('authFeedback');
+
+  // Inputs venda
+  const produtoInp = document.getElementById('produto');
+  const precoInp = document.getElementById('preco');
+  const qtdInp = document.getElementById('qtd');
+  const pagoInp = document.getElementById('pago');
+  const listaItensDiv = document.getElementById('listaItens');
+  const totalDisplay = document.getElementById('totalDisplay');
+  const btnAdd = document.getElementById('btnAddItem');
+  const btnFinalizar = document.getElementById('btnFinalizar');
+  const btnLimpar = document.getElementById('btnLimparCarrinho');
+
+  // Perfil
+  const perfilNome = document.getElementById('perfilNome');
+  const perfilCpfCnpj = document.getElementById('perfilCpfCnpj');
+  const perfilTelefone = document.getElementById('perfilTelefone');
+  const btnSalvarPerfil = document.getElementById('btnSalvarPerfil');
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab-btn');
+  const contents = {
+    venda: document.getElementById('tabVenda'),
+    dashboard: document.getElementById('tabDashboard'),
+    perfil: document.getElementById('tabPerfil'),
+    relatorios: document.getElementById('tabRelatorios')
+  };
+
+  // ---------- FUNÇÕES AUXILIARES DE UI ----------
+  function showToast(msg, isError = false) {
+    authFeedback.classList.remove('hidden');
+    authFeedback.textContent = msg;
+    authFeedback.style.background = isError ? '#4c1d1d' : '#1e293b';
+    authFeedback.style.color = isError ? '#fecaca' : '#bbf7d0';
+    setTimeout(() => authFeedback.classList.add('hidden'), 3000);
+  }
+
+  function showGlobalFeedback(msg, isGood = true) {
+    const fb = document.getElementById('globalFeedback');
+    fb.innerHTML = `<div class="toast-msg" style="background:${isGood?'#0f2e1d':'#4c1d1d'}">${msg}</div>`;
+    setTimeout(() => fb.innerHTML = '', 2800);
+  }
+
+  // Atualiza lista do carrinho
+  function atualizarCarrinhoUI() {
+    listaItensDiv.innerHTML = '';
+    if (carrinho.length === 0) {
+      listaItensDiv.innerHTML = '<div style="padding:12px;text-align:center;opacity:0.6;">Nenhum item</div>';
+    } else {
+      carrinho.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `<span>${item.nome} (x${item.qtd}) - R$ ${item.subtotal.toFixed(2)}</span>
+                         <button class="remove-btn" data-index="${idx}"><i class="fas fa-times-circle"></i></button>`;
+        listaItensDiv.appendChild(div);
+      });
+      document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = btn.dataset.index;
+          if (idx !== undefined) removerItem(idx);
+        });
+      });
+    }
+    totalCarrinho = carrinho.reduce((acc, i) => acc + i.subtotal, 0);
+    totalDisplay.textContent = `Total: R$ ${totalCarrinho.toFixed(2)}`;
+  }
+
+  function removerItem(index) {
+    carrinho.splice(index, 1);
+    atualizarCarrinhoUI();
+  }
+
+  function limparCarrinho() {
+    carrinho = [];
+    atualizarCarrinhoUI();
+    pagoInp.value = '';
+  }
+
+  // Adicionar produto
+  function adicionarProduto() {
+    const nome = produtoInp.value.trim();
+    const preco = parseFloat(precoInp.value);
+    const qtd = parseInt(qtdInp.value);
+    if (!nome || isNaN(preco) || preco <= 0 || isNaN(qtd) || qtd <= 0) {
+      showGlobalFeedback('Preencha nome, preço e quantidade válidos.', false);
+      return;
+    }
+    carrinho.push({ nome, preco, qtd, subtotal: preco * qtd });
+    atualizarCarrinhoUI();
+    produtoInp.value = '';
+    precoInp.value = '';
+    qtdInp.value = 1;
+    produtoInp.focus();
+  }
+
+  // Finalizar venda
+  async function finalizarVenda() {
+    if (carrinho.length === 0) {
+      showGlobalFeedback('Carrinho vazio!', false);
+      return;
+    }
+    const pago = parseFloat(pagoInp.value);
+    if (isNaN(pago) || pago < totalCarrinho) {
+      showGlobalFeedback('Valor pago insuficiente ou inválido.', false);
+      return;
+    }
+    if (!currentUser) return;
+    try {
+      const nota = {
+        userId: currentUser.uid,
+        data: new Date().toISOString(),
+        itens: carrinho,
+        total: totalCarrinho,
+        pago: pago,
+        troco: pago - totalCarrinho
+      };
+      await addDoc(collection(db, 'notas'), nota);
+      showGlobalFeedback(`Venda finalizada! Troco: R$ ${(pago - totalCarrinho).toFixed(2)}`, true);
+      limparCarrinho();
+      carregarDadosGrafico(); // atualiza dashboard
+    } catch (e) {
+      showGlobalFeedback('Erro ao salvar venda.', false);
+    }
+  }
+
+  // ---------- FIREBASE: CARREGAR GRÁFICO ----------
+  async function carregarDadosGrafico() {
+    if (!currentUser) return;
+    const q = query(collection(db, 'notas'), where('userId', '==', currentUser.uid));
+    const snap = await getDocs(q);
+    const vendas = [];
+    snap.forEach(doc => vendas.push(doc.data()));
+    const totais = vendas.map(v => v.total || 0);
+    const labels = totais.map((_, i) => `Venda ${i+1}`);
+    const ctx = document.getElementById('graficoVendas').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels.length ? labels : ['Sem vendas'],
+        datasets: [{
+          label: 'Total (R$)',
+          data: totais.length ? totais : [0],
+          backgroundColor: '#3b82f6',
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { labels: { color: '#ddd' } } },
+        scales: { y: { beginAtZero: true, grid: { color: '#2a3a55' } } }
+      }
+    });
+  }
+
+  // Carregar perfil
+  async function carregarPerfil() {
+    if (!currentUser) return;
+    const ref = doc(db, 'perfis', currentUser.uid);
+    c
